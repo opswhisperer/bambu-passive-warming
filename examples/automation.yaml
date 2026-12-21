@@ -1,0 +1,16 @@
+# An automation created from the blueprint, as YAML (the UI does the same).
+# Replace the entity IDs with your own.
+alias: Printer passive warming
+use_blueprint:
+  path: opswhisperer/bambu_passive_warming.yaml
+  input:
+    chamber_temp_sensor: sensor.h2c_xxxxxxxxxxxxxxx_chamber_temperature
+    exhaust_fan: fan.h2c_xxxxxxxxxxxxxxx_chamber_fan
+    print_status_sensor: sensor.h2c_xxxxxxxxxxxxxxx_print_status
+    target_temperature_entity: input_number.printer_passive_warming
+    # Optional, shown with their defaults:
+    # hysteresis: 1
+    # fan_speeds: ["10", "20", "30"]
+    # min_dwell: 60
+    # active_states: [running, prepare, pause]
+    # off_when_done: false

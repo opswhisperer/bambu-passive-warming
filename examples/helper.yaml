@@ -1,0 +1,15 @@
+# Optional: the dashboard control for passive warming, as YAML.
+# You can create the same thing in the UI instead:
+# Settings > Devices & services > Helpers > Create helper > Number.
+#
+# 0 = passive warming off (the printer runs the fan as usual)
+# 1-40 = target chamber temperature in °C
+input_number:
+  printer_passive_warming:
+    name: Printer passive warming
+    min: 0
+    max: 40
+    step: 1
+    mode: slider
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-lines

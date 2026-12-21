@@ -1,0 +1,232 @@
+blueprint:
+  name: Bambu Lab chamber passive warming
+  description: >
+    Passive warming for Bambu Lab printers: holds the chamber at a target
+    temperature using only the heat the print bed already gives off, by stepping
+    the exhaust (chamber) fan through a few low speeds (for example 30%, 20%, 10%,
+    off) instead of running a heater.
+
+
+    Built for printing in cold rooms, where the room air overwhelms the little
+    heat the bed gives off (especially on low-temperature cool-tack plates) and
+    the exhaust keeps pulling cold air through the chamber. The chamber heater
+    can't help there: on the H2 series its lowest target is 40°C.
+
+
+    While the chamber is at or above target + hysteresis the fan steps up one
+    speed at a time; at or below target - hysteresis it steps down one speed at a
+    time until it is off; in between it holds. Above the highest step the
+    printer's built-in cooling is in charge and the blueprint does not touch the
+    fan. It only acts while a print is running. Set the target to 0 (for example
+    from a dashboard slider) to switch it off.
+
+
+    Needs a chamber temperature sensor and a controllable fan. With the
+    ha-bambulab integration the fan entity only exists with Developer mode on.
+    See the README for setup.
+  domain: automation
+  source_url: https://github.com/opswhisperer/bambu-passive-warming/blob/main/blueprints/automation/bambu_passive_warming.yaml
+  input:
+    printer:
+      name: Printer entities
+      icon: mdi:printer-3d
+      input:
+        chamber_temp_sensor:
+          name: Chamber temperature sensor
+          description: e.g. sensor.<printer>_chamber_temperature
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+        exhaust_fan:
+          name: Exhaust fan
+          description: >
+            The printer's exhaust fan. With ha-bambulab this is
+            fan.<printer>_chamber_fan (called "Exhaust fan" on some models).
+          selector:
+            entity:
+              filter:
+                - domain: fan
+        print_status_sensor:
+          name: Print status sensor
+          description: e.g. sensor.<printer>_print_status
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+    control:
+      name: Control settings
+      icon: mdi:thermometer
+      input:
+        target_temperature:
+          name: Target chamber temperature
+          default: 35
+          selector:
+            number:
+              min: 20
+              max: 65
+              step: 0.5
+              unit_of_measurement: "°C"
+              mode: slider
+        target_temperature_entity:
+          name: Target temperature helper (optional)
+          description: >
+            An input_number (or number) entity to set the target from a dashboard.
+            When set, it overrides the fixed target above. A value of 0 turns the
+            controller off and leaves the fan to the printer. Changes are picked up
+            within 30 seconds.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: input_number
+                - domain: number
+        hysteresis:
+          name: Hysteresis
+          description: >
+            The fan steps up at target + this value and down at target - this
+            value. 1°C gives a 2°C band around the target where nothing changes.
+          default: 1
+          selector:
+            number:
+              min: 0.5
+              max: 5
+              step: 0.5
+              unit_of_measurement: "°C"
+        fan_speeds:
+          name: Fan speed steps
+          description: >
+            Speeds (%) the fan steps through, plus off. The highest is the most it
+            will run. Add your own values by typing them.
+          default: ["10", "20", "30"]
+          selector:
+            select:
+              multiple: true
+              custom_value: true
+              options: ["10", "20", "30", "40", "50", "60", "80", "100"]
+        min_dwell:
+          name: Minimum time between changes
+          description: The fan stays at each speed at least this long.
+          default: 60
+          selector:
+            number:
+              min: 0
+              max: 900
+              step: 15
+              unit_of_measurement: s
+        active_states:
+          name: Active print states
+          description: Regulate only while the print status is one of these.
+          default: [running, prepare, pause]
+          selector:
+            select:
+              multiple: true
+              custom_value: true
+              options: [running, prepare, pause, idle, finish, failed]
+        off_when_done:
+          name: Turn the fan off when the print ends
+          description: >
+            When the print status leaves the active states, turn the fan off once.
+            Leave this off to let the printer run its own post-print cooling.
+          default: false
+          selector:
+            boolean: {}
+
+mode: queued
+max: 3
+max_exceeded: silent
+
+trigger:
+  - platform: state
+    entity_id: !input chamber_temp_sensor
+    id: temp
+  - platform: state
+    entity_id: !input print_status_sensor
+    id: status
+  - platform: time_pattern
+    seconds: "/30"
+    id: tick
+  - platform: homeassistant
+    event: start
+    id: start
+
+variables:
+  temp_entity: !input chamber_temp_sensor
+  fan_entity: !input exhaust_fan
+  status_entity: !input print_status_sensor
+  fixed_target: !input target_temperature
+  target_entity: !input target_temperature_entity
+  target: "{{ (states(target_entity) | float(fixed_target)) if target_entity else fixed_target }}"
+  enabled: "{{ target | float(0) > 0 }}"
+  band: !input hysteresis
+  speeds: !input fan_speeds
+  dwell: !input min_dwell
+  active_states: !input active_states
+  off_when_done: !input off_when_done
+  temp: "{{ states(temp_entity) | float(none) }}"
+  active: "{{ states(status_entity) in active_states }}"
+  fan_on: "{{ is_state(fan_entity, 'on') }}"
+  fan_available: "{{ states(fan_entity) not in ['unavailable', 'unknown'] }}"
+  dwell_ok: >
+    {% set s = states[fan_entity] %}
+    {{ s is none or (now() - s.last_updated).total_seconds() >= dwell | float(0) }}
+  levels: "{{ ([0] + (speeds | map('int') | list)) | unique | sort | list }}"
+  current: "{{ (state_attr(fan_entity, 'percentage') | int(100)) if fan_on else 0 }}"
+  step_up: "{{ levels | select('gt', current) | first | default(levels | last) }}"
+  step_down: "{{ levels | select('lt', current) | list | last | default(0) }}"
+
+condition:
+  - condition: template
+    value_template: "{{ fan_available }}"
+
+action:
+  - choose:
+      # Print just ended: optionally turn the fan off once.
+      - conditions:
+          - condition: trigger
+            id: status
+          - condition: template
+            value_template: >
+              {{ off_when_done and not active and fan_on
+                 and trigger.from_state is not none
+                 and trigger.from_state.state in active_states }}
+        sequence:
+          - service: fan.turn_off
+            target:
+              entity_id: "{{ fan_entity }}"
+
+      # Too warm: step the exhaust up one speed.
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ enabled and active and temp is number and temp >= target + band
+                 and current < levels | last and dwell_ok }}
+        sequence:
+          - service: fan.turn_on
+            target:
+              entity_id: "{{ fan_entity }}"
+            data:
+              percentage: "{{ step_up | int }}"
+
+      # Cool enough: step the exhaust down one speed, then off.
+      # Above the highest step the printer's own cooling is in charge: hands off.
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ enabled and active and temp is number and temp <= target - band
+                 and current > 0 and current <= levels | last and dwell_ok }}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ step_down | int > 0 }}"
+            then:
+              - service: fan.set_percentage
+                target:
+                  entity_id: "{{ fan_entity }}"
+                data:
+                  percentage: "{{ step_down | int }}"
+            else:
+              - service: fan.turn_off
+                target:
+                  entity_id: "{{ fan_entity }}"

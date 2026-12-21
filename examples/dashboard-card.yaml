@@ -1,0 +1,23 @@
+# A tile card with a slider for the helper, plus the chamber temperature and fan.
+# Replace the entity IDs with your own.
+type: grid
+columns: 2
+square: false
+cards:
+  - type: tile
+    entity: input_number.printer_passive_warming
+    name: Passive Warming
+    icon: mdi:thermometer-lines
+    features:
+      - type: numeric-input
+        style: slider
+    grid_options:
+      columns: full
+  - type: tile
+    entity: sensor.h2c_xxxxxxxxxxxxxxx_chamber_temperature
+    name: Chamber
+  - type: tile
+    entity: fan.h2c_xxxxxxxxxxxxxxx_chamber_fan
+    name: Exhaust Fan
+    features:
+      - type: fan-speed
