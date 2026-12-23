@@ -1,4 +1,12 @@
+<p align="center">
+  <a href="https://cfxdesignlab.com"><img src="assets/cfx-mark.svg" alt="CFX Design Lab" width="96" height="96"></a>
+</p>
+
 # Bambu Lab passive warming
+
+<p align="center">
+  A <a href="https://cfxdesignlab.com">CFX Design Lab</a> tool · more projects at <a href="https://clusterflux.io">clusterflux.io</a>
+</p>
 
 A Home Assistant blueprint that keeps a Bambu Lab printer's chamber warm and
 steady **without the chamber heater**, built for printing in cold rooms. It keeps
@@ -62,6 +70,12 @@ It deliberately stays out of the way:
 - **Home Assistant** with the [ha-bambulab](https://github.com/greghesp/ha-bambulab)
   integration, or any integration that provides a chamber temperature sensor and a
   speed-controllable exhaust fan entity.
+- **H2C owners: ha-bambulab 3.0.2 or later.** Older versions read some H2C fan
+  speeds one step too high, so a fan set to 10 % shows as 20 %. The blueprint
+  then keeps retrying 10 % and never turns the fan off
+  ([#2544](https://github.com/greghesp/ha-bambulab/issues/2544), fixed in
+  [#2555](https://github.com/greghesp/ha-bambulab/pull/2555)). After updating,
+  restart Home Assistant so the new version loads.
 - **A printer with a chamber temperature sensor.**
 - **A controllable exhaust fan entity.** This is the part that catches people out.
 
@@ -173,6 +187,7 @@ has a small card that also shows the chamber temperature and the fan.
 | Symptom | Likely cause |
 |---------|--------------|
 | No `fan.*_chamber_fan` entity, only a "Chamber fan speed" sensor | Developer mode is off (see [Developer mode](#developer-mode)) |
+| H2C: fan bounces between 10 % and 20 % and never turns off | ha-bambulab older than 3.0.2 misreads the fan speed. Update it and restart Home Assistant |
 | Nothing happens | Target is 0, no print is running, or the chamber is within the hysteresis band |
 | Fan changes on its own | The printer's firmware also drives this fan. The blueprint re-checks every 30 s and steps from wherever the fan is |
 | Want to see its decisions | Open the automation → **Traces**. Every run lists `temp`, `target`, `current`, `step_up` and `step_down` |
@@ -189,3 +204,10 @@ has a small card that also shows the chamber temperature and the fan.
 ## License
 
 [MIT](LICENSE)
+
+---
+
+<p align="center">
+  <a href="https://cfxdesignlab.com"><img src="assets/cfx-mark.svg" alt="CFX Design Lab" width="40" height="40"></a><br>
+  Made by <a href="https://cfxdesignlab.com">CFX Design Lab</a> · <a href="https://clusterflux.io">clusterflux.io</a>
+</p>

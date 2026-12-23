@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- README: H2C owners need ha-bambulab 3.0.2 or later (fan speed misread in
+  older versions kept the fan from turning off). Added the CFX Design Lab logo
+  and links.
+
 ## 0.1.0 (2026-12-21)
 
 First version.
