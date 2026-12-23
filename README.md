@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://cfxdesignlab.com"><img src="assets/cfx-mark.svg" alt="CFX Design Lab" width="96" height="96"></a>
+  <a href="https://cfxdesignlab.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cfx-logo-on-dark.svg"><img src="assets/cfx-logo-on-light.svg" alt="CFX Design Lab" width="120"></picture></a>
 </p>
 
 # Bambu Lab passive warming
@@ -208,6 +208,6 @@ has a small card that also shows the chamber temperature and the fan.
 ---
 
 <p align="center">
-  <a href="https://cfxdesignlab.com"><img src="assets/cfx-mark.svg" alt="CFX Design Lab" width="40" height="40"></a><br>
+  <a href="https://cfxdesignlab.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cfx-logo-on-dark.svg"><img src="assets/cfx-logo-on-light.svg" alt="CFX Design Lab" width="56"></picture></a><br>
   Made by <a href="https://cfxdesignlab.com">CFX Design Lab</a> · <a href="https://clusterflux.io">clusterflux.io</a>
 </p>
